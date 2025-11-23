@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tic Tac Toe</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;background:#f2f4fb;margin:0;display:flex;align-items:center;justify-content:center;height:100vh}
+  .app{width:340px;background:#fff;padding:16px;border-radius:12px;box-shadow:0 8px 24px rgba(10,20,50,0.08)}
+  h1{margin:0 0 12px;font-size:18px}
+  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .cell{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;font-size:42px;border-radius:8px;background:#fbfcff;cursor:pointer;user-select:none}
+  .cell.disabled{cursor:default;opacity:0.95}
+  .controls{display:flex;gap:8px;margin-top:12px;align-items:center}
+  button{padding:8px 10px;border-radius:8px;border:1px solid #e6e9f0;background:#fff;cursor:pointer}
+  .primary{background:#1f6feb;color:#fff;border:none}
+  .status{margin-left:auto;color:#666;font-size:14px}
+  .highlight{box-shadow:0 0 0 4px rgba(31,111,235,0.08) inset}
+</style>
+</head>
+<body>
+  <div class="app">
+    <h1>Tic-Tac-Toe</h1>
+    <div id="board" class="board"></div>
+    <div class="controls">
+      <button id="restart" class="primary">Restart</button>
+      <button id="mode">Vs Computer: OFF</button>
+      <div id="status" class="status">X's turn</div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const WIN = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  let board = Array(9).fill(''), turn='X', playing=true, vsAI=false, scores={X:0,O:0};
+  const boardEl = document.getElementById('board'), statusEl=document.getElementById('status');
+  function makeBoard(){
+    boardEl.innerHTML=''; for(let i=0;i<9;i++){
+      const c=document.createElement('div'); c.className='cell'; c.dataset.i=i; c.addEventListener('click',onCell); boardEl.appendChild(c);
+    }
+    render();
+  }
+  function onCell(e){
+    const i=+e.currentTarget.dataset.i;
+    if(!playing||board[i]) return;
+    play(i,turn);
+  }
+  function play(i,p){
+    board[i]=p; render();
+    const w=checkWin();
+    if(w){ playing=false; if(w.player!=='Draw'){ scores[w.player]++; highlight(w.combo); statusEl.textContent = w.player+' wins'; } else { statusEl.textContent='Draw'; } return; }
+    turn = (p==='X')?'O':'X'; statusEl.textContent = turn + "'s turn";
+    if(vsAI && turn==='O') setTimeout(aiMove,220);
+  }
+  function aiMove(){
+    if(!playing) return;
+    const empt = board.map((v,i)=>v?null:i).filter(x=>x!==null);
+    // win
+    for(const i of empt){ const c = board.slice(); c[i]='O'; if(isWin(c,'O')) return play(i,'O'); }
+    // block
+    for(const i of empt){ const c = board.slice(); c[i]='X'; if(isWin(c,'X')) return play(i,'O'); }
+    if(board[4]==='') return play(4,'O');
+    const corners = [0,2,6,8].filter(i=>board[i]==='');
+    if(corners.length) return play(corners[Math.floor(Math.random()*corners.length)],'O');
+    return play(empt[Math.floor(Math.random()*empt.length)],'O');
+  }
+  function isWin(b,p){ return WIN.some(combo=>combo.every(i=>b[i]===p)); }
+  function checkWin(){
+    for(const combo of WIN){ const [a,b,c]=combo; if(board[a] && board[a]===board[b] && board[a]===board[c]) return {player:board[a],combo}; }
+    if(board.every(x=>x!=='') ) return {player:'Draw',combo:null};
+    return null;
+  }
+  function render(){
+    boardEl.querySelectorAll('.cell').forEach((cell,i)=>{
+      cell.classList.remove('disabled','highlight'); cell.textContent=board[i]||''; if(board[i]) cell.classList.add('disabled');
+    });
+  }
+  function highlight(combo){ if(!combo) return; combo.forEach(i=>{ const c=boardEl.querySelector('.cell[data-i=\"'+i+'\"]'); if(c) c.classList.add('highlight'); }); }
+  document.getElementById('restart').addEventListener('click',()=>{ board=Array(9).fill(''); turn='X'; playing=true; render(); statusEl.textContent = \"X's turn\"; });
+  document.getElementById('mode').addEventListener('click', (e)=>{ vsAI=!vsAI; e.target.textContent = 'Vs Computer: ' + (vsAI? 'ON':'OFF'); if(vsAI && turn==='O') setTimeout(aiMove,200); });
+  makeBoard();
+})();
+</script>
+</body>
+</html>
